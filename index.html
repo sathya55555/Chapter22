@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 22 — Proximal Gradient, Convergence & Dual Norms</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c10; --bg2:#0f1117; --bg3:#141720; --bg4:#1a1f2e;
+    --border:#1e2535; --border2:#252d40;
+    --text:#e2e8f0; --text2:#8892a4; --text3:#4a5568;
+    --accent:#38bdf8; --accent2:#818cf8; --accent3:#34d399;
+    --accent4:#fb923c; --accent5:#f472b6;
+    --red:#f87171; --yellow:#fbbf24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-weight:300;line-height:1.7;min-height:100vh}
+
+  .header{background:linear-gradient(180deg,#060810 0%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:40px 0 32px;text-align:center;position:relative;overflow:hidden}
+  .header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% -20%,rgba(129,140,248,0.08) 0%,transparent 70%)}
+  .header-badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--accent2);border:1px solid rgba(129,140,248,0.3);padding:4px 16px;border-radius:20px;margin-bottom:18px;background:rgba(129,140,248,0.05)}
+  .header h1{font-family:'Syne',sans-serif;font-size:clamp(26px,5vw,46px);font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#e2e8f0 0%,#818cf8 50%,#38bdf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px}
+  .header-sub{color:var(--text2);font-size:14px;letter-spacing:.5px}
+
+  .nav{display:flex;gap:6px;justify-content:center;padding:20px 24px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+  .nav-btn{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.5px;padding:7px 16px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .2s}
+  .nav-btn:hover,.nav-btn.active{background:var(--bg4);color:var(--accent2);border-color:rgba(129,140,248,.4)}
+
+  .container{max-width:1100px;margin:0 auto;padding:0 24px 80px}
+  .section{display:none;animation:fadeIn .35s ease}
+  .section.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  .section-header{padding:40px 0 24px;border-bottom:1px solid var(--border);margin-bottom:32px}
+  .section-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:12px}
+  .section-num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);padding:3px 10px;border-radius:4px}
+  .section-desc{color:var(--text2);font-size:14px;margin-top:8px;line-height:1.6}
+
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;position:relative}
+  .card-accent{border-left:3px solid var(--accent)}
+  .card-purple{border-left:3px solid var(--accent2)}
+  .card-green{border-left:3px solid var(--accent3)}
+  .card-orange{border-left:3px solid var(--accent4)}
+  .card-pink{border-left:3px solid var(--accent5)}
+  .card-red{border-left:3px solid var(--red)}
+  .card h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card p{color:var(--text2);font-size:14px;line-height:1.7}
+
+  .math-block{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px 18px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent);line-height:1.9;overflow-x:auto}
+  .math-block .comment{color:var(--text3);font-style:italic}
+  .math-block .keyword{color:var(--accent2)}
+  .math-block .val{color:var(--accent3)}
+  .math-block .op{color:var(--accent4)}
+
+  .theorem{background:linear-gradient(135deg,rgba(129,140,248,.05) 0%,rgba(56,189,248,.05) 100%);border:1px solid rgba(129,140,248,.2);border-radius:10px;padding:18px 20px;margin:16px 0;position:relative}
+  .theorem::before{content:'THEOREM';font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--accent2);position:absolute;top:-8px;left:16px;background:var(--bg);padding:0 8px}
+  .theorem p{color:var(--text2);font-size:13.5px}
+  .theorem .math-block{margin:10px 0;font-size:12.5px}
+
+  .lemma{background:rgba(52,211,153,.04);border:1px solid rgba(52,211,153,.2);border-radius:10px;padding:18px 20px;margin:16px 0;position:relative}
+  .lemma::before{content:'LEMMA';font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--accent3);position:absolute;top:-8px;left:16px;background:var(--bg);padding:0 8px}
+  .lemma p{color:var(--text2);font-size:13.5px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  .viz-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0}
+  .viz-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  canvas{width:100%;border-radius:8px;background:var(--bg3);display:block}
+
+  .controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  .ctrl-group{display:flex;flex-direction:column;gap:4px;flex:1;min-width:130px}
+  .ctrl-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:.5px}
+  .ctrl-val{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2)}
+  input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--border2);border-radius:2px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent2);border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(129,140,248,.5)}
+  .btn{font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px 18px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);color:var(--accent2);cursor:pointer;transition:all .2s;letter-spacing:.3px}
+  .btn:hover{background:var(--bg4);border-color:rgba(129,140,248,.4)}
+  .btn-run{background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.4)}
+  .btn-run:hover{background:rgba(129,140,248,.2)}
+
+  .ai-badge{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--accent3);border:1px solid rgba(52,211,153,.25);background:rgba(52,211,153,.07);padding:3px 10px;border-radius:4px;margin-bottom:10px}
+
+  .hl-blue{color:var(--accent)} .hl-purple{color:var(--accent2)} .hl-green{color:var(--accent3)}
+  .hl-orange{color:var(--accent4)} .hl-pink{color:var(--accent5)} .hl-red{color:var(--red)} .hl-yellow{color:var(--yellow)}
+
+  .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 8px;border-radius:4px;margin-right:4px}
+  .tag-blue{background:rgba(56,189,248,.12);color:var(--accent);border:1px solid rgba(56,189,248,.2)}
+  .tag-purple{background:rgba(129,140,248,.12);color:var(--accent2);border:1px solid rgba(129,140,248,.2)}
+  .tag-green{background:rgba(52,211,153,.12);color:var(--accent3);border:1px solid rgba(52,211,153,.2)}
+  .tag-orange{background:rgba(251,146,60,.12);color:var(--accent4);border:1px solid rgba(251,146,60,.2)}
+  .tag-red{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+
+  .step-list{list-style:none;padding:0}
+  .step-list li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--text2);align-items:flex-start}
+  .step-list li:last-child{border-bottom:none}
+  .step-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent2);background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;margin-top:1px}
+
+  .log-box{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2);max-height:150px;overflow-y:auto;margin-top:12px;line-height:1.6}
+  .log-box .log-good{color:var(--accent3)} .log-box .log-iter{color:var(--accent2)} .log-box .log-warn{color:var(--yellow)} .log-box .log-red{color:var(--red)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.5px;color:var(--text3);border-bottom:1px solid var(--border2);padding:8px 12px;text-align:left;font-weight:500}
+  td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top}
+  tr:hover td{background:rgba(255,255,255,.02)}
+
+  .rate-badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;background:rgba(129,140,248,.1);color:var(--accent2);border:1px solid rgba(129,140,248,.2);padding:2px 10px;border-radius:4px}
+
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+  select{background:var(--bg3);color:var(--text);border:1px solid var(--border2);padding:6px 10px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12px;outline:none}
+
+  .norm-ball-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+  .descent-badge{font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 12px;border-radius:4px;display:inline-block;margin:4px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">Optimization · Lecture 22 · 24 March 2026</div>
+  <h1>Proximal Gradient · Convergence · Dual Norms</h1>
+  <div class="header-sub">Generalized gradient · O(1/T) vs O(1/T²) rates · Dual norm duality · Lipschitz & Hölder inequalities</div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="show('s1',this)">01 · Proximal Gradient</button>
+  <button class="nav-btn" onclick="show('s2',this)">02 · Convergence Rates</button>
+  <button class="nav-btn" onclick="show('s3',this)">03 · Descent Property</button>
+  <button class="nav-btn" onclick="show('s4',this)">04 · Dual Norms</button>
+  <button class="nav-btn" onclick="show('s5',this)">05 · Lipschitz & Hölder</button>
+  <button class="nav-btn" onclick="show('s6',this)">06 · Method Comparison</button>
+</div>
+
+<div class="container">
+
+<!-- ═══ S1: Proximal Gradient ═══════════════════════════════════════════ -->
+<div id="s1" class="section active">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">01</span> Proximal Gradient Method</div>
+    <div class="section-desc">Handles composite F = f + h by taking a gradient step on the smooth part f, then a proximal step on the non-smooth part h.</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card card-purple">
+        <h3>🧩 Composite Setup</h3>
+        <div class="math-block">
+          F(x) = <span class="val">f(x)</span> + <span class="op">h(x)</span>
+          <br><span class="comment">// f: L-smooth, convex, differentiable</span>
+          <br><span class="comment">// h: convex, possibly non-smooth (e.g. ‖·‖₁)</span>
+        </div>
+        <p>Goal: minimize F. We can't just do gradient descent because h may not be differentiable (like ℓ₁ at 0).</p>
+      </div>
+
+      <div class="card card-accent">
+        <h3>📋 The Algorithm</h3>
+        <ul class="step-list">
+          <li><div class="step-num">0</div><div>Initialize x⁰ ∈ dom(F)</div></li>
+          <li><div class="step-num">k</div><div>Gradient step on f: <span class="hl-blue">x̃ = xᵏ − (1/L)∇f(xᵏ)</span></div></li>
+          <li><div class="step-num">→</div><div>Proximal step on h: <span class="hl-purple">xᵏ⁺¹ = prox<sub>h/L</sub>(x̃)</span></div></li>
+        </ul>
+        <div class="math-block">
+          x<sup>k+1</sup> = prox<sub>h/L</sub>(x<sup>k</sup> − <span class="val">(1/L)</span>∇f(x<sup>k</sup>))
+        </div>
+        <p style="margin-top:8px">Step size is <span class="hl-blue">1/L</span> where L is the Lipschitz constant of ∇f.</p>
+      </div>
+
+      <div class="card card-green">
+        <h3>∇̃ Generalized Gradient</h3>
+        <p>Define the <strong>generalized gradient</strong> G<sub>L</sub>(x):</p>
+        <div class="math-block">
+          G<sub>L</sub>(x) = <span class="val">L</span>·(x − x<sup>+</sup>)
+          <br><span class="comment">// where x⁺ = prox_{h/L}(x − (1/L)∇f(x))</span>
+        </div>
+        <p>This plays the role of a gradient for composite problems. When h=0, G<sub>L</sub>(x) = ∇f(x) exactly. The update becomes: <span class="hl-purple">xᵏ⁺¹ = xᵏ − (1/L) G<sub>L</sub>(xᵏ)</span></p>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz-box">
+        <div class="viz-title">Proximal Gradient Step Anatomy</div>
+        <canvas id="c1" width="460" height="380"></canvas>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">Smoothness L</div>
+            <input type="range" id="L1" min="5" max="50" value="20" oninput="drawStep()">
+            <div class="ctrl-val">L = <span id="L1val">2.0</span></div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Sparsity λ</div>
+            <input type="range" id="lam1" min="0" max="40" value="10" oninput="drawStep()">
+            <div class="ctrl-val">λ = <span id="lam1val">0.10</span></div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Current x</div>
+            <input type="range" id="x1" min="-80" max="80" value="60" oninput="drawStep()">
+            <div class="ctrl-val">x = <span id="x1val">0.60</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-orange" style="margin-top:4px">
+    <h3>🤖 Deep Learning: AdaProx, ISTA, FISTA</h3>
+    <div class="ai-badge">★ ML RELEVANCE</div>
+    <p>Proximal gradient = the foundation of <strong>ISTA</strong> (Iterative Shrinkage-Thresholding Algorithm) for sparse recovery. <strong>FISTA</strong> adds Nesterov momentum for O(1/T²) convergence. <strong>Unrolled ISTA</strong> learns the proximal threshold λ as a network parameter — bridging optimization and deep learning. Used in MRI reconstruction, sparse autoencoders, and compressed sensing for neural nets.</p>
+  </div>
+</div>
+
+<!-- ═══ S2: Convergence Rates ═══════════════════════════════════════════ -->
+<div id="s2" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">02</span> Convergence Theorems</div>
+    <div class="section-desc">Proximal gradient achieves O(1/T) for smooth+convex and O(ρᵀ) for smooth+strongly-convex — much better than subgradient's O(1/√T).</div>
+  </div>
+
+  <div class="lemma">
+    <p><strong>Key Lemma</strong> (L-smooth f, step 1/L): The proximal gradient update satisfies <strong>descent</strong>:</p>
+    <div class="math-block">
+      F(x<sup>k+1</sup>) ≤ F(x<sup>k</sup>) − <span class="val">(1/2L)</span>‖G<sub>L</sub>(x<sup>k</sup>)‖²
+      <br><span class="comment">// guaranteed decrease every step ✓</span>
+    </div>
+    <p>Unlike subgradient methods, each step <strong>strictly decreases F</strong> (when G<sub>L</sub>(xᵏ) ≠ 0). This is the descent property!</p>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="theorem">
+        <p><strong>Theorem 1 — Convex</strong> (f L-smooth, h convex):</p>
+        <div class="math-block">
+          F(x<sup>k</sup>) − F* ≤ <span class="val">L·‖x⁰ − x*‖²</span> / (2k)
+          <br><span class="comment">// O(1/T) convergence</span>
+        </div>
+        <p>Best iterate converges at rate O(1/T). Much better than subgradient O(1/√T)!</p>
+      </div>
+
+      <div class="theorem">
+        <p><strong>Theorem 2 — Strongly Convex</strong> (f L-smooth + μ-strongly convex):</p>
+        <div class="math-block">
+          ‖x<sup>k</sup> − x*‖² ≤ (1 − μ/L)<sup>k</sup>‖x⁰ − x*‖²
+          <br><span class="comment">// linear (geometric) convergence!</span>
+        </div>
+        <p>Rate depends on <strong>condition number</strong> κ = L/μ. Smaller κ → faster convergence. When κ = 1 (perfectly conditioned), one step to optimum.</p>
+      </div>
+
+      <div class="card card-orange" style="margin-top:4px">
+        <h3>📊 Rate Comparison</h3>
+        <table>
+          <thead><tr><th>Method</th><th>Assumption</th><th>Rate</th></tr></thead>
+          <tbody>
+            <tr><td>Subgradient</td><td>Lipschitz</td><td><span class="rate-badge">O(1/√T)</span></td></tr>
+            <tr><td>Prox Gradient</td><td>L-smooth</td><td><span class="rate-badge">O(1/T)</span></td></tr>
+            <tr><td>Prox Gradient</td><td>L-smooth + μ-str.cvx</td><td><span class="rate-badge">O(ρᵀ)</span></td></tr>
+            <tr><td>FISTA</td><td>L-smooth</td><td><span class="rate-badge">O(1/T²)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz-box">
+        <div class="viz-title">Convergence Rate Simulator</div>
+        <canvas id="c2" width="440" height="320"></canvas>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">Condition κ = L/μ</div>
+            <input type="range" id="kappa" min="1" max="100" value="10" oninput="drawRates2()">
+            <div class="ctrl-val">κ = <span id="kappaval">10</span></div>
+          </div>
+          <button class="btn btn-run" onclick="drawRates2()">↺ Redraw</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>🤖 Condition Number in Deep Learning</h3>
+    <div class="ai-badge">★ ML RELEVANCE</div>
+    <p>The condition number κ = L/μ is <em>the</em> central quantity in DL optimization. Poor conditioning (large κ) causes slow convergence and is why vanilla SGD struggles with deep nets. <strong>Adam</strong> is essentially an adaptive preconditioner that approximates H⁻¹∇f to reduce the effective condition number. <strong>Batch normalization</strong> improves conditioning of the loss landscape. <strong>Learning rate warmup</strong> handles the early-training regime where κ is large.</p>
+  </div>
+</div>
+
+<!-- ═══ S3: Descent Property ══════════════════════════════════════════════ -->
+<div id="s3" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">03</span> Descent Property</div>
+    <div class="section-desc">The critical distinction between proximal gradient (descent guaranteed) and subgradient methods (no descent guarantee).</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card card-green">
+        <h3>✅ Proximal Gradient: Descent</h3>
+        <div class="math-block">
+          F(x<sup>k+1</sup>) ≤ F(x<sup>k</sup>) − <span class="val">(1/2L)</span>‖G<sub>L</sub>(x<sup>k</sup>)‖²
+        </div>
+        <p><strong>Every iterate is at least as good as the previous one.</strong> This means we can use xᵏ (not best-so-far) as our answer. The step size 1/L comes from matching the quadratic upper bound on f.</p>
+        <div class="math-block">
+          f(y) ≤ f(x) + ∇f(x)<sup>T</sup>(y−x) + <span class="val">(L/2)</span>‖y−x‖²
+          <br><span class="comment">// L-smoothness gives this upper bound</span>
+        </div>
+      </div>
+
+      <div class="card card-red">
+        <h3>❌ Subgradient: No Descent</h3>
+        <div class="math-block">
+          f(x<sup>k+1</sup>) <span class="op">may be &gt;</span> f(x<sup>k</sup>)
+          <br><span class="comment">// iterate can oscillate around optimum</span>
+        </div>
+        <p>Subgradient steps can increase the objective! We must track the <strong>best iterate so far</strong>: f(x̄ᵀ) = min<sub>k≤T</sub> f(xᵏ). This is why subgradient methods need diminishing step sizes for exact convergence.</p>
+      </div>
+
+      <div class="card card-accent">
+        <h3>🔍 Why Does Descent Fail?</h3>
+        <p>For smooth f, the gradient ∇f(x) is a good local direction. The quadratic bound lets us take a safe step. For non-smooth f, a subgradient g ∈ ∂f(x) is not necessarily a descent direction — it only guarantees <span class="hl-blue">gᵀ(x*−x) ≤ f(x)−f*</span>, which gives convergence in value but not monotone descent.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz-box">
+        <div class="viz-title">Descent vs Non-Descent — Side by Side</div>
+        <canvas id="c3" width="440" height="400"></canvas>
+        <div class="controls">
+          <button class="btn btn-run" onclick="animateDescent()">▶ Animate Both</button>
+          <button class="btn" onclick="resetDescent()">↺ Reset</button>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Noise σ (subgrad)</div>
+            <input type="range" id="sigma3" min="0" max="50" value="20" oninput="()=>{}">
+            <div class="ctrl-val">σ = <span id="sigma3val">0.20</span></div>
+          </div>
+        </div>
+        <div class="log-box" id="log3">Press ▶ to see descent vs oscillation behavior…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="viz-box" style="margin-top:0">
+    <div class="viz-title">Objective Trajectory — Proximal Gradient vs Subgradient</div>
+    <canvas id="c3b" width="900" height="200" style="max-height:200px"></canvas>
+  </div>
+</div>
+
+<!-- ═══ S4: Dual Norms ══════════════════════════════════════════════════ -->
+<div id="s4" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">04</span> Dual Norms</div>
+    <div class="section-desc">Every norm has a dual. The dual norm measures "how large a linear functional can be on the unit ball." Understanding dual norms is essential for tight convergence bounds.</div>
+  </div>
+
+  <div class="card card-purple">
+    <h3>📐 Definition</h3>
+    <p>For a norm ‖·‖ on a vector space, the <strong>dual norm</strong> is:</p>
+    <div class="math-block">
+      ‖z‖<sub>*</sub> = <span class="keyword">sup</span> { z<sup>T</sup>x : ‖x‖ ≤ 1 }
+      <br><span class="comment">// maximum inner product over unit ball of ‖·‖</span>
+    </div>
+    <p style="margin-top:8px">The dual norm satisfies all norm axioms (non-negativity, scaling, triangle inequality). The dual of the dual is the original norm: <span class="hl-purple">(‖·‖*)* = ‖·‖</span></p>
+  </div>
+
+  <div class="grid3">
+    <div class="card card-accent">
+      <h3>ℓ₁ ↔ ℓ∞</h3>
+      <div class="math-block">
+        ‖z‖<sub>∞</sub> = (‖z‖<sub>1</sub>)<sub>*</sub>
+        <br>‖z‖<sub>1</sub> = (‖z‖<sub>∞</sub>)<sub>*</sub>
+      </div>
+      <p>ℓ₁ and ℓ∞ are dual to each other. The unit ball of ℓ₁ is a <em>diamond</em>; ℓ∞ is a <em>hypercube</em>.</p>
+    </div>
+    <div class="card card-green">
+      <h3>ℓ₂ ↔ ℓ₂ (self-dual)</h3>
+      <div class="math-block">
+        ‖z‖<sub>2</sub> = (‖z‖<sub>2</sub>)<sub>*</sub>
+        <br><span class="comment">// Euclidean is self-dual!</span>
+      </div>
+      <p>The ℓ₂ norm equals its own dual. Unit ball is a sphere in both primal and dual.</p>
+    </div>
+    <div class="card card-orange">
+      <h3>ℓₚ ↔ ℓ_q</h3>
+      <div class="math-block">
+        1/p + 1/q = 1
+        <br>‖z‖<sub>q</sub> = (‖z‖<sub>p</sub>)<sub>*</sub>
+      </div>
+      <p>General Hölder conjugates. p=1→q=∞, p=2→q=2, p=4/3→q=4, etc.</p>
+    </div>
+  </div>
+
+  <div class="viz-box">
+    <div class="viz-title">Dual Norm Unit Balls — Interactive Explorer</div>
+    <canvas id="c4" width="900" height="300" style="max-height:300px"></canvas>
+    <div class="controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">p (primal ℓₚ)</div>
+        <input type="range" id="pnorm" min="10" max="200" value="20" oninput="drawNormBalls()">
+        <div class="ctrl-val">p = <span id="pnormval">1.0</span></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Direction θ</div>
+        <input type="range" id="theta4" min="0" max="314" value="50" oninput="drawNormBalls()">
+        <div class="ctrl-val">θ = <span id="theta4val">0.50</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:4px">
+    <div class="card card-pink">
+      <h3>🤖 Nuclear Norm (Matrix Dual Norms)</h3>
+      <div class="ai-badge">★ ML RELEVANCE</div>
+      <div class="math-block">
+        ‖A‖<sub>nuclear</sub> = Σ σᵢ(A)  <span class="comment">// sum of singular values</span>
+        <br>‖A‖<sub>spectral</sub> = σ<sub>max</sub>(A)
+        <br><span class="comment">// these two are dual norms!</span>
+      </div>
+      <p>In deep learning: nuclear norm regularization promotes <strong>low-rank weight matrices</strong> (model compression). Spectral norm regularization controls Lipschitz constant of layers (<strong>spectral normalization</strong> in GANs).</p>
+    </div>
+    <div class="card card-accent">
+      <h3>📏 Key Inequality: Dual Norms</h3>
+      <div class="math-block">
+        z<sup>T</sup>x ≤ ‖z‖<sub>*</sub> · ‖x‖
+        <br><span class="comment">// generalization of Cauchy-Schwarz</span>
+      </div>
+      <p>This is the <strong>generalized Cauchy-Schwarz inequality</strong>. Equality holds when z = ‖z‖* · ∂‖x‖ (z is in the subdifferential direction). For ℓ₂: reduces to |zᵀx| ≤ ‖z‖₂‖x‖₂.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ S5: Lipschitz & Hölder ══════════════════════════════════════════ -->
+<div id="s5" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">05</span> Lipschitz Continuity & Hölder's Inequality</div>
+    <div class="section-desc">The Lipschitz constant depends on the norm used — choosing the right norm gives tighter bounds and better algorithms.</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card card-accent">
+        <h3>📏 Lipschitz w.r.t. a Norm</h3>
+        <div class="math-block">
+          ‖f(x) − f(y)‖ ≤ <span class="val">L</span> · ‖x − y‖
+          <br><span class="comment">// L depends on which norm ‖·‖ is used!</span>
+        </div>
+        <p><strong>Equivalent characterization</strong> via dual norm:</p>
+        <div class="math-block">
+          f is L-Lipschitz w.r.t. ‖·‖ ⟺ ‖∇f(x)‖<sub>*</sub> ≤ L ∀x
+        </div>
+        <p>The gradient (or subgradient) lives in the <em>dual space</em> and its dual norm is bounded by L.</p>
+      </div>
+
+      <div class="card card-purple">
+        <h3>⚠️ Norm Dependence</h3>
+        <p>The Lipschitz constant can vary dramatically with norm choice:</p>
+        <div class="math-block">
+          L<sub>2</sub> ≤ L<sub>1</sub> ≤ √n · L<sub>2</sub>
+          <br><span class="comment">// ℓ₂ constant often best for SGD</span>
+          <br><br>L<sub>∞</sub> ≤ L<sub>2</sub> ≤ √n · L<sub>∞</sub>
+          <br><span class="comment">// ℓ∞ can give dimension-independent rates!</span>
+        </div>
+        <p style="margin-top:8px">For high-dimensional problems (large n), using ℓ∞ or ℓ₁ norms may give <strong>dimension-independent</strong> Lipschitz constants, leading to better convergence bounds in practice.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card card-green">
+        <h3>📐 Hölder's Inequality</h3>
+        <div class="math-block">
+          |z<sup>T</sup>x| ≤ ‖z‖<sub>q</sub> · ‖x‖<sub>p</sub>
+          <br><span class="comment">// for 1/p + 1/q = 1</span>
+        </div>
+        <p>This is the <strong>full generalization</strong> of Cauchy-Schwarz:</p>
+        <table style="margin-top:12px">
+          <tr><th>p</th><th>q</th><th>Name</th></tr>
+          <tr><td>2</td><td>2</td><td>Cauchy-Schwarz</td></tr>
+          <tr><td>1</td><td>∞</td><td>Max bound</td></tr>
+          <tr><td>4/3</td><td>4</td><td>Hölder general</td></tr>
+        </table>
+      </div>
+
+      <div class="card card-orange">
+        <h3>🔗 Dual Norm + Lipschitz Chain</h3>
+        <p>Putting it together for subgradient convergence:</p>
+        <div class="math-block">
+          error ≤ <span class="val">R · L</span> / √T
+          <br><span class="comment">// R = ‖x⁰−x*‖ (primal norm)</span>
+          <br><span class="comment">// L = Lipschitz (dual norm of grad)</span>
+        </div>
+        <p>By choosing p/q pair wisely, we can minimize R·L product. For sparse gradients, ℓ₁ primal + ℓ∞ dual can give better practical convergence.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="viz-box">
+    <div class="viz-title">Lipschitz Constant vs Norm — Interactive Comparison</div>
+    <canvas id="c5" width="900" height="260" style="max-height:260px"></canvas>
+    <div class="controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">Dimension n</div>
+        <input type="range" id="dim5" min="1" max="100" value="20" oninput="drawLipschitz()">
+        <div class="ctrl-val">n = <span id="dim5val">20</span></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Base L₂ constant</div>
+        <input type="range" id="l2base" min="5" max="50" value="20" oninput="drawLipschitz()">
+        <div class="ctrl-val">L₂ = <span id="l2baseval">2.0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pink" style="margin-top:4px">
+    <h3>🤖 Why This Matters for Gradient Clipping</h3>
+    <div class="ai-badge">★ ML RELEVANCE</div>
+    <p>Gradient clipping in DL training is exactly norm-dependent Lipschitz control. Clipping by <strong>ℓ₂ norm</strong> (global clip) bounds the ℓ₂ Lipschitz constant. Clipping by <strong>ℓ∞ norm</strong> (per-coordinate clip) bounds the ℓ∞ constant — this is what <strong>Adam</strong> does with its denominator √v̂ₜ, effectively normalizing each coordinate's gradient to unit ℓ∞ scale. The choice matters for convergence guarantees in high dimensions.</p>
+  </div>
+</div>
+
+<!-- ═══ S6: Method Comparison ══════════════════════════════════════════ -->
+<div id="s6" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">06</span> Full Method Comparison</div>
+    <div class="section-desc">Head-to-head: subgradient projection vs proximal gradient — same problem, very different trajectories and convergence behavior.</div>
+  </div>
+
+  <div class="viz-box">
+    <div class="viz-title">Live Race: Proximal Gradient vs Subgradient Projection</div>
+    <canvas id="c6" width="900" height="380" style="max-height:380px"></canvas>
+    <div class="controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">Smoothness L</div>
+        <input type="range" id="Lrace" min="5" max="40" value="15" oninput="()=>{}">
+        <div class="ctrl-val">L = <span id="Lraceval">1.5</span></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Sparsity λ</div>
+        <input type="range" id="lamrace" min="0" max="30" value="10" oninput="()=>{}">
+        <div class="ctrl-val">λ = <span id="lamraceval">0.10</span></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Strong convexity μ</div>
+        <input type="range" id="murace" min="0" max="30" value="5" oninput="()=>{}">
+        <div class="ctrl-val">μ = <span id="muraceval">0.5</span></div>
+      </div>
+      <button class="btn btn-run" onclick="animateRace()">▶ Start Race</button>
+      <button class="btn" onclick="resetRace()">↺ Reset</button>
+    </div>
+    <div class="log-box" id="log6">Press ▶ to race the two methods…</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card card-purple">
+      <h3>📋 When to Use What</h3>
+      <table>
+        <thead><tr><th>Situation</th><th>Best Method</th></tr></thead>
+        <tbody>
+          <tr><td>f smooth, h non-smooth</td><td><span class="tag tag-purple">Proximal GD</span></td></tr>
+          <tr><td>f non-smooth</td><td><span class="tag tag-blue">Subgradient</span></td></tr>
+          <tr><td>f smooth, h=0, constrained</td><td><span class="tag tag-green">Projected GD</span></td></tr>
+          <tr><td>f smooth, need O(1/T²)</td><td><span class="tag tag-orange">FISTA</span></td></tr>
+          <tr><td>Strongly convex</td><td><span class="tag tag-purple">Prox GD (linear rate)</span></td></tr>
+          <tr><td>Distributed/constrained</td><td><span class="tag tag-red">ADMM / Dual</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card card-green">
+      <h3>🔢 Complexity Summary</h3>
+      <table>
+        <thead><tr><th>Method</th><th>ε-optimal iterations</th></tr></thead>
+        <tbody>
+          <tr><td>Subgradient</td><td>O(L²/μ²ε²) or O(1/ε²)</td></tr>
+          <tr><td>Prox Gradient</td><td>O(L/ε) convex</td></tr>
+          <tr><td>Prox Gradient</td><td>O(κ·log(1/ε)) str. cvx</td></tr>
+          <tr><td>FISTA</td><td>O(√(L/ε)) convex</td></tr>
+          <tr><td>FISTA+str.cvx</td><td>O(√κ·log(1/ε))</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <h3>🤖 Full DL Optimizer Family Tree</h3>
+    <div class="ai-badge">★ ML RELEVANCE</div>
+    <canvas id="c6b" width="900" height="180" style="max-height:180px;margin-top:12px"></canvas>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ── Utilities ──────────────────────────────────────────────────────────
+function show(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='s1')drawStep();
+  if(id==='s2')drawRates2();
+  if(id==='s3'){drawDescent3b([],[]);resetDescent();}
+  if(id==='s4')drawNormBalls();
+  if(id==='s5')drawLipschitz();
+  if(id==='s6'){drawFamily();resetRace();}
+}
+
+const BG3='#141720',BG4='#1a1f2e',BORDER='#1e2535',BORDER2='#252d40';
+const ACCENT='#38bdf8',ACCENT2='#818cf8',ACCENT3='#34d399',ACCENT4='#fb923c',ACCENT5='#f472b6';
+const RED='#f87171',YELLOW='#fbbf24',TEXT2='#8892a4',TEXT3='#4a5568';
+
+function rgb(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`${r},${g},${b}`}
+function clr(hex,a){return`rgba(${rgb(hex)},${a})`}
+
+// ── S1: Proximal Gradient Step Anatomy ────────────────────────────────
+function drawStep(){
+  const cv=document.getElementById('c1'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  const L=parseInt(document.getElementById('L1').value)/10;
+  const lam=parseInt(document.getElementById('lam1').value)/100;
+  const xIn=parseInt(document.getElementById('x1').value)/100*2;
+  document.getElementById('L1val').textContent=L.toFixed(1);
+  document.getElementById('lam1val').textContent=lam.toFixed(2);
+  document.getElementById('x1val').textContent=xIn.toFixed(2);
+
+  const pad={l:50,r:30,t:30,b:40};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const xRange=[-3,3];
+
+  function toX(v){return pad.l+(v-xRange[0])/(xRange[1]-xRange[0])*iW}
+  function toY(v){return pad.t+(1-(v+1)/4)*iH}
+
+  // Functions: f(x)=0.5*(x-1)², h(x)=lambda*|x|, F=f+h
+  function f(x){return 0.5*(x-1)*(x-1)}
+  function h(x){return lam*Math.abs(x)}
+  function F(x){return f(x)+h(x)}
+  function df(x){return x-1}
+
+  ctx.fillStyle=BG3;ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;
+  for(let v=0;v<=3;v++){
+    const y=toY(v);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke();
+  }
+  const ay=toY(0);ctx.beginPath();ctx.moveTo(pad.l,ay);ctx.lineTo(pad.l+iW,ay);ctx.stroke();
+
+  // Plot F, f, h
+  const curves=[
+    {fn:F,color:ACCENT,label:'F = f + h (composite)'},
+    {fn:f,color:ACCENT3,label:'f(x) (smooth)'},
+    {fn:h,color:ACCENT4,label:'h(x) = λ|x| (non-smooth)'},
+  ];
+
+  curves.forEach(c=>{
+    ctx.strokeStyle=c.color;ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let i=0;i<=300;i++){
+      const x=xRange[0]+i/300*(xRange[1]-xRange[0]);
+      const y=c.fn(x);
+      const px=toX(x),py=toY(y);
+      if(py<pad.t||py>pad.t+iH){ctx.beginPath();continue}
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // Label
+    const lx=xRange[0]+0.2*(xRange[1]-xRange[0]);
+    ctx.fillStyle=c.color;ctx.font='10px JetBrains Mono';
+    ctx.fillText(c.label,pad.l+4,toY(c.fn(lx))-6+(c.label.includes('smooth')?20:c.label.includes('non')?-8:0));
+  });
+
+  // Current point xᵏ
+  const Fk=F(xIn);
+  const cpx=toX(xIn),cpy=toY(Fk);
+
+  // Quadratic upper bound at xᵏ: f(xᵏ)+df(xᵏ)(y-xᵏ)+(L/2)(y-xᵏ)²
+  ctx.strokeStyle=clr(ACCENT2,0.5);ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  let started=false;
+  for(let i=0;i<=300;i++){
+    const y=xRange[0]+i/300*(xRange[1]-xRange[0]);
+    const ub=f(xIn)+df(xIn)*(y-xIn)+(L/2)*(y-xIn)*(y-xIn)+h(y);
+    const px=toX(y),py=toY(ub);
+    if(py<pad.t||py>pad.t+iH){started=false;continue}
+    if(!started){ctx.beginPath();ctx.moveTo(px,py);started=true;}
+    else ctx.lineTo(px,py);
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=ACCENT2;ctx.font='10px JetBrains Mono';
+  ctx.fillText('upper bound (quadratic)',toX(-2.5),toY(2.8));
+
+  // xᵏ vertical line
+  ctx.strokeStyle=clr(ACCENT4,0.4);ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(cpx,pad.t);ctx.lineTo(cpx,pad.t+iH);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Gradient step: x̃ = xᵏ - (1/L)*df(xᵏ)
+  const xtilde=xIn-df(xIn)/L;
+  // Proximal step: soft-threshold
+  const alpha=1/L;
+  const xplus=Math.sign(xtilde)*Math.max(Math.abs(xtilde)-alpha*lam,0);
+
+  // Draw x̃ and xᵏ⁺¹ on x-axis
+  const axisY=pad.t+iH+18;
+  ctx.font='11px JetBrains Mono';
+
+  // Arrow: xᵏ → x̃
+  ctx.strokeStyle=ACCENT3;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(toX(xIn),pad.t+iH+8);ctx.lineTo(toX(xtilde),pad.t+iH+8);ctx.stroke();
+  ctx.fillStyle=ACCENT3;ctx.fillText('x̃ (grad step)',toX(xtilde)-20,axisY+12);
+
+  // Arrow: x̃ → x⁺
+  ctx.strokeStyle=ACCENT;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(toX(xtilde),pad.t+iH+20);ctx.lineTo(toX(xplus),pad.t+iH+20);ctx.stroke();
+  ctx.fillStyle=ACCENT;ctx.fillText('x⁺ (prox step)',toX(xplus)-24,axisY+26);
+
+  // Dots on curve
+  [[xIn,Fk,ACCENT4,'xᵏ'],[xplus,F(xplus),ACCENT,'xᵏ⁺¹']].forEach(([x,y,col,lbl])=>{
+    const px=toX(x),py=toY(y);
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);
+    ctx.fillStyle=col;ctx.fill();
+    ctx.fillStyle=col;ctx.font='11px JetBrains Mono';
+    ctx.fillText(lbl,px+7,py-5);
+  });
+
+  // Info
+  ctx.fillStyle=TEXT2;ctx.font='11px JetBrains Mono';
+  ctx.fillText(`F(xᵏ)=${Fk.toFixed(3)}  →  F(xᵏ⁺¹)=${F(xplus).toFixed(3)}  Δ=${(F(xplus)-Fk).toFixed(3)}`,pad.l,pad.t+12);
+}
+
+setTimeout(drawStep,100);
+
+// ── S2: Convergence Rates ─────────────────────────────────────────────
+function drawRates2(){
+  const cv=document.getElementById('c2'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  const kappa=parseInt(document.getElementById('kappa').value);
+  document.getElementById('kappaval').textContent=kappa;
+  const pad={l:50,r:20,t:25,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const T=200;
+
+  ctx.fillStyle=BG3;ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=pad.t+iH*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke()}
+
+  const rho=1-1/kappa;
+  const curves=[
+    {label:'Subgradient O(1/√T)',  fn:t=>1/Math.sqrt(t), color:ACCENT4},
+    {label:'Prox GD O(1/T)',       fn:t=>1/t, color:ACCENT},
+    {label:'FISTA O(1/T²)',        fn:t=>1/(t*t), color:ACCENT3},
+    {label:`Prox GD str.cvx (κ=${kappa})`,fn:t=>Math.pow(rho,t), color:ACCENT2},
+  ];
+
+  const maxV=1.2;
+  curves.forEach(c=>{
+    ctx.strokeStyle=c.color;ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let t=1;t<=T;t++){
+      const px=pad.l+(t-1)/T*iW;
+      const py=pad.t+(1-Math.min(c.fn(t)/maxV,1))*iH;
+      t===1?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  });
+
+  // Labels at midpoint
+  const positions=[0.15,0.2,0.1,0.35];
+  curves.forEach((c,i)=>{
+    const t=Math.floor(T*positions[i]);
+    const px=pad.l+(t-1)/T*iW;
+    const py=pad.t+(1-Math.min(c.fn(t)/maxV,1))*iH;
+    ctx.fillStyle=c.color;ctx.font='10px JetBrains Mono';
+    ctx.fillText(c.label,px+6,py+(i%2?12:-4));
+  });
+
+  // Axes
+  ctx.strokeStyle=TEXT3;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=TEXT2;ctx.font='11px JetBrains Mono';
+  ctx.fillText('iterations →',pad.l+iW/2-30,H-5);
+  ctx.save();ctx.translate(14,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText('error',0,0);ctx.restore();
+}
+
+// ── S3: Descent Property ──────────────────────────────────────────────
+let descTimer=null, descPGPath=[], descSGPath=[], descPGVals=[], descSGVals=[];
+
+function F3(x,y,lam){return 0.5*(x-1)*(x-1)+0.8*(y-0.5)*(y-0.5)+lam*(Math.abs(x)+Math.abs(y))}
+function gradF3(x,y){return[x-1,1.6*(y-0.5)]}
+function softThresh(v,t){return Math.sign(v)*Math.max(Math.abs(v)-t,0)}
+
+function drawDescent3(pgPath,sgPath,cv_id){
+  const cv=document.getElementById(cv_id||'c3'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  const pad=35,rng=2.5,lam=0.15;
+
+  function toP(wx,wy){return[pad+(wx+rng)/(2*rng)*(W-2*pad),pad+(rng-wy)/(2*rng)*(H-2*pad)]}
+
+  // Level sets
+  const imgD=ctx.createImageData(W,H);
+  for(let py=0;py<H;py++) for(let px=0;px<W;px++){
+    const wx=(px-pad)/(W-2*pad)*2*rng-rng,wy=rng-(py-pad)/(H-2*pad)*2*rng;
+    const v=F3(wx,wy,lam);
+    const t=Math.min(v/3,1);
+    const i=(py*W+px)*4;
+    imgD.data[i]=Math.round(14+t*30);imgD.data[i+1]=Math.round(17+t*28);imgD.data[i+2]=Math.round(26+t*55);imgD.data[i+3]=255;
+  }
+  ctx.putImageData(imgD,0,0);
+
+  // Axes
+  ctx.strokeStyle=TEXT3;ctx.lineWidth=0.5;
+  const [ax,ay]=toP(0,0);
+  ctx.beginPath();ctx.moveTo(ax,pad);ctx.lineTo(ax,H-pad);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad,ay);ctx.lineTo(W-pad,ay);ctx.stroke();
+
+  // Paths
+  const paths=[[pgPath,ACCENT,'PG'],[sgPath,ACCENT4,'SG']];
+  paths.forEach(([path,col])=>{
+    if(path.length<2) return;
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;
+    ctx.beginPath();
+    path.forEach(([x,y],i)=>{const[px,py]=toP(x,y);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py)});
+    ctx.stroke();
+    path.forEach(([x,y],i)=>{
+      if(i%3!==0&&i!==path.length-1) return;
+      const[px,py]=toP(x,y);
+      ctx.beginPath();ctx.arc(px,py,i===path.length-1?5:2,0,Math.PI*2);
+      ctx.fillStyle=i===path.length-1?col:clr(col,0.5);ctx.fill();
+    });
+  });
+
+  // Optimum
+  const[ox,oy]=toP(1,0.5);
+  ctx.beginPath();ctx.arc(ox,oy,6,0,Math.PI*2);
+  ctx.strokeStyle=ACCENT5;ctx.lineWidth=1.5;ctx.stroke();
+
+  // Legend
+  [[ACCENT,'Proximal GD (descent ✓)'],[ACCENT4,'Subgradient (oscillates)'],[ACCENT5,'x*']].forEach(([col,lbl],i)=>{
+    ctx.fillStyle=col;ctx.font='10px JetBrains Mono';
+    ctx.fillText(lbl,pad+4,pad+14+i*14);
+  });
+}
+
+function drawDescent3b(pgVals,sgVals){
+  const cv=document.getElementById('c3b'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  const pad={l:50,r:20,t:15,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+
+  ctx.fillStyle=BG3;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;
+  for(let i=0;i<=3;i++){const y=pad.t+iH*i/3;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke()}
+
+  const allVals=[...pgVals,...sgVals].filter(v=>isFinite(v));
+  const minV=allVals.length?Math.min(...allVals):0;
+  const maxV=allVals.length?Math.max(...allVals):1;
+  const range=maxV-minV||1;
+
+  [[pgVals,ACCENT,'Proximal GD'],[sgVals,ACCENT4,'Subgradient']].forEach(([vals,col,lbl])=>{
+    if(!vals.length) return;
+    ctx.strokeStyle=col;ctx.lineWidth=2;
+    ctx.beginPath();
+    vals.forEach((v,i)=>{
+      const px=pad.l+i/(vals.length-1||1)*iW;
+      const py=pad.t+(1-(v-minV)/range)*iH;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    });
+    ctx.stroke();
+    ctx.fillStyle=col;ctx.font='10px JetBrains Mono';
+    ctx.fillText(lbl,pad.l+4,pad.t+14+(col===ACCENT4?14:0));
+  });
+
+  ctx.strokeStyle=TEXT3;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=TEXT2;ctx.font='11px JetBrains Mono';
+  ctx.fillText('iterations',pad.l+iW/2-20,H-5);
+  ctx.fillText('F(xᵏ)',4,pad.t+iH/2);
+}
+
+function animateDescent(){
+  if(descTimer) clearTimeout(descTimer);
+  const lam=0.15,L=2,sigma=parseInt(document.getElementById('sigma3').value)/100;
+  document.getElementById('sigma3val').textContent=sigma.toFixed(2);
+  let pgX=-2,pgY=2,sgX=-2,sgY=2;
+  descPGPath=[[pgX,pgY]];descSGPath=[[sgX,sgY]];
+  descPGVals=[F3(pgX,pgY,lam)];descSGVals=[F3(sgX,sgY,lam)];
+  const log=document.getElementById('log3');log.innerHTML='';
+
+  function step(k){
+    if(k>60){
+      log.innerHTML+=`<span class="log-good">✓ PG final: ${F3(pgX,pgY,lam).toFixed(4)}</span><br>`;
+      log.innerHTML+=`<span class="log-warn">⚠ SG final: ${F3(sgX,sgY,lam).toFixed(4)} (oscillates)</span>`;
+      drawDescent3b(descPGVals,descSGVals);
+      return;
+    }
+    // Proximal GD step
+    const[gx,gy]=gradF3(pgX,pgY);
+    const xt=pgX-gx/L,yt=pgY-gy/L;
+    pgX=softThresh(xt,lam/L);pgY=softThresh(yt,lam/L);
+    descPGPath.push([pgX,pgY]);descPGVals.push(F3(pgX,pgY,lam));
+
+    // Subgradient step (with noise to show oscillation)
+    const alpha=0.3/Math.sqrt(k+1);
+    const[sgx,sgy]=gradF3(sgX,sgY);
+    const sgLam_x=sgX>0?lam:sgX<0?-lam:0,sgLam_y=sgY>0?lam:sgY<0?-lam:0;
+    sgX=sgX-alpha*(sgx+sgLam_x)+(Math.random()-0.5)*sigma*0.3;
+    sgY=sgY-alpha*(sgy+sgLam_y)+(Math.random()-0.5)*sigma*0.3;
+    descSGPath.push([sgX,sgY]);descSGVals.push(F3(sgX,sgY,lam));
+
+    drawDescent3(descPGPath,descSGPath);
+    drawDescent3b(descPGVals,descSGVals);
+
+    if(k%8===0||k<3){
+      const descent=descPGVals[descPGVals.length-1]-descPGVals[descPGVals.length-2];
+      log.innerHTML+=`<span class="log-iter">k=${k+1}</span>  PG:${F3(pgX,pgY,lam).toFixed(4)} (<span class="${descent<=0?'log-good':'log-red'}">${descent>0?'+':''}${descent.toFixed(4)}</span>)  SG:${F3(sgX,sgY,lam).toFixed(4)}<br>`;
+      log.scrollTop=log.scrollHeight;
+    }
+    descTimer=setTimeout(()=>step(k+1),80);
+  }
+  drawDescent3(descPGPath,descSGPath);
+  step(0);
+}
+
+function resetDescent(){
+  if(descTimer)clearTimeout(descTimer);
+  descPGPath=[];descSGPath=[];descPGVals=[];descSGVals=[];
+  drawDescent3([],[]);
+  drawDescent3b([],[]);
+  document.getElementById('log3').innerHTML='Press ▶ to see descent vs oscillation behavior…';
+}
+
+// ── S4: Dual Norm Balls ────────────────────────────────────────────────
+function drawNormBalls(){
+  const cv=document.getElementById('c4'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  const p0=parseInt(document.getElementById('pnorm').value)/10;
+  const theta=parseInt(document.getElementById('theta4').value)/100*Math.PI;
+  const q=p0<=1?1e6:(p0*1000/(p0*1000-1000)||2);// 1/p+1/q=1
+  document.getElementById('pnormval').textContent=p0.toFixed(1);
+  document.getElementById('theta4val').textContent=theta.toFixed(2);
+
+  ctx.fillStyle=BG3;ctx.fillRect(0,0,W,H);
+
+  const panels=[
+    {cx:W*0.22,p:p0,label:`ℓ${p0.toFixed(1)} unit ball (primal)`,color:ACCENT2},
+    {cx:W*0.55,p:q>100?Infinity:q,label:`ℓ${q>100?'∞':q.toFixed(1)} unit ball (dual)`,color:ACCENT},
+    {cx:W*0.88,p:2,label:'ℓ₂ (self-dual)',color:ACCENT3},
+  ];
+
+  const R=100,cy=H/2;
+
+  panels.forEach(({cx,p,label,color})=>{
+    ctx.save();ctx.translate(cx,cy);
+
+    // Fill
+    ctx.fillStyle=clr(color,0.06);
+    ctx.strokeStyle=color;ctx.lineWidth=2;
+    ctx.beginPath();
+    const N=400;
+    for(let i=0;i<=N;i++){
+      const ang=i/N*2*Math.PI;
+      const cosA=Math.cos(ang),sinA=Math.sin(ang);
+      // point on unit ball: |x|^p+|y|^p=1
+      // parametric: x=cos(t)*r, y=sin(t)*r where |x|^p+|y|^p=1
+      let r;
+      if(p===Infinity){r=1/Math.max(Math.abs(cosA),Math.abs(sinA));}
+      else{const s=Math.pow(Math.abs(cosA),p)+Math.pow(Math.abs(sinA),p);r=s>0?Math.pow(s,-1/p):0;}
+      const px=cosA*r*R,py=sinA*r*R;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.closePath();ctx.fill();ctx.stroke();
+
+    // Show direction vector z
+    const zx=Math.cos(theta)*R*0.8,zy=Math.sin(theta)*R*0.8;
+    ctx.strokeStyle=ACCENT4;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(zx,-zy);ctx.stroke();
+    ctx.beginPath();ctx.arc(zx,-zy,4,0,Math.PI*2);ctx.fillStyle=ACCENT4;ctx.fill();
+
+    // Axes
+    ctx.strokeStyle=TEXT3;ctx.lineWidth=0.5;
+    ctx.beginPath();ctx.moveTo(-R*1.2,0);ctx.lineTo(R*1.2,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-R*1.2);ctx.lineTo(0,R*1.2);ctx.stroke();
+
+    ctx.restore();
+    ctx.fillStyle=color;ctx.font='11px JetBrains Mono';
+    ctx.textAlign='center';ctx.fillText(label,cx,cy+R+20);
+    ctx.textAlign='left';
+  });
+
+  // Labels
+  ctx.fillStyle=TEXT2;ctx.font='10px JetBrains Mono';
+  ctx.textAlign='center';
+  ctx.fillText(`p=${p0.toFixed(1)}, q=${q>100?'∞':q.toFixed(1)} (dual)  |  1/p + 1/q = 1`,W/2,H-8);
+  ctx.textAlign='left';
+
+  // Title
+  ctx.fillStyle=ACCENT4;ctx.font='10px JetBrains Mono';
+  ctx.fillText('← z direction',W*0.22+10,cy-70);
+}
+
+// ── S5: Lipschitz vs Norm ──────────────────────────────────────────────
+function drawLipschitz(){
+  const cv=document.getElementById('c5'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  const n=parseInt(document.getElementById('dim5').value);
+  const L2=parseInt(document.getElementById('l2base').value)/10;
+  document.getElementById('dim5val').textContent=n;
+  document.getElementById('l2baseval').textContent=L2.toFixed(1);
+
+  const pad={l:60,r:30,t:30,b:40};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+
+  ctx.fillStyle=BG3;ctx.fillRect(0,0,W,H);
+
+  // Show how L₁, L₂, L∞ relate as n grows
+  const dims=Array.from({length:50},(_,i)=>Math.round(1+i*2));
+
+  // L₂ stays constant (base)
+  // L₁ can be up to √n * L₂
+  // L∞ can be as small as L₂/√n
+  const curves=[
+    {label:'L∞ ≤ L₂',  fn:d=>L2, color:ACCENT3},
+    {label:'L₂ (base)',fn:d=>L2, color:ACCENT,dashed:false},
+    {label:'L₁ ≤ √n·L₂',fn:d=>L2*Math.sqrt(d), color:ACCENT4},
+  ];
+  // Actually let's show the bounds as regions
+  const maxV=L2*Math.sqrt(dims[dims.length-1])*1.1;
+
+  // Shaded region: L between L₂/√n and √n*L₂
+  ctx.fillStyle=clr(ACCENT2,0.05);
+  ctx.beginPath();
+  dims.forEach((d,i)=>{
+    const px=pad.l+i/(dims.length-1)*iW;
+    const py=pad.t+(1-(L2*Math.sqrt(d)/maxV))*iH;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  });
+  dims.slice().reverse().forEach((d,i)=>{
+    const ii=dims.length-1-i;
+    const px=pad.l+ii/(dims.length-1)*iW;
+    const py=pad.t+(1-(L2/iH))*iH; // just L2 level
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  });
+  ctx.closePath();ctx.fill();
+
+  // Grid
+  ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;
+  [0.25,0.5,0.75,1].forEach(f=>{
+    const y=pad.t+f*iH;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke();
+  });
+
+  // Curves
+  [[L2*Math.sqrt.bind(Math),ACCENT4,'L₁ worst-case = √n·L₂'],[()=>L2,ACCENT,'L₂ (Euclidean)'],[(d)=>L2,ACCENT3,'L∞ ≥ L₂/√n (can be same)']].forEach(([fn,col,lbl],ci)=>{
+    ctx.strokeStyle=col;ctx.lineWidth=2;
+    if(ci===2) ctx.setLineDash([5,4]);
+    ctx.beginPath();
+    dims.forEach((d,i)=>{
+      const v=ci===0?L2*Math.sqrt(d):L2;
+      const px=pad.l+i/(dims.length-1)*iW;
+      const py=pad.t+(1-Math.min(v/maxV,1))*iH;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    });
+    ctx.stroke();ctx.setLineDash([]);
+
+    const midI=Math.floor(dims.length*0.4);
+    const midD=dims[midI],midV=ci===0?L2*Math.sqrt(midD):L2;
+    const mpx=pad.l+midI/(dims.length-1)*iW,mpy=pad.t+(1-Math.min(midV/maxV,1))*iH;
+    ctx.fillStyle=col;ctx.font='10px JetBrains Mono';
+    ctx.fillText(lbl,mpx+4,mpy+(ci===0?-6:ci===1?-6:8));
+  });
+
+  // Current n marker
+  const ni=dims.findIndex(d=>d>=n)||0;
+  const npx=pad.l+ni/(dims.length-1)*iW;
+  ctx.strokeStyle=clr(ACCENT5,0.5);ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(npx,pad.t);ctx.lineTo(npx,pad.t+iH);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=ACCENT5;ctx.font='10px JetBrains Mono';
+  ctx.fillText(`n=${n}`,npx-14,pad.t+14);
+
+  // Info box
+  const lInf=L2,l2=L2,l1=L2*Math.sqrt(n);
+  ctx.fillStyle=BG4;ctx.fillRect(pad.l+iW-140,pad.t+4,136,60);
+  ctx.strokeStyle=BORDER2;ctx.strokeRect(pad.l+iW-140,pad.t+4,136,60);
+  ctx.fillStyle=TEXT2;ctx.font='10px JetBrains Mono';
+  ctx.fillText(`n=${n}:`,pad.l+iW-134,pad.t+18);
+  ctx.fillStyle=ACCENT4;ctx.fillText(`L₁ ≤ ${l1.toFixed(1)}`,pad.l+iW-134,pad.t+32);
+  ctx.fillStyle=ACCENT;ctx.fillText(`L₂ = ${l2.toFixed(1)}`,pad.l+iW-134,pad.t+44);
+  ctx.fillStyle=ACCENT3;ctx.fillText(`L∞ ≥ ${lInf.toFixed(1)}`,pad.l+iW-134,pad.t+56);
+
+  // Axes
+  ctx.strokeStyle=TEXT3;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=TEXT2;ctx.font='11px JetBrains Mono';
+  ctx.fillText('dimension n →',pad.l+iW/2-30,H-6);
+  ctx.save();ctx.translate(16,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText('Lipschitz L',0,0);ctx.restore();
+}
+
+// ── S6: Race + Family ─────────────────────────────────────────────────
+let raceTimer=null,racePGPath=[],raceSGPath=[],racePGVals=[],raceSGVals=[];
+
+function animateRace(){
+  if(raceTimer)clearTimeout(raceTimer);
+  const L=parseInt(document.getElementById('Lrace').value)/10;
+  const lam=parseInt(document.getElementById('lamrace').value)/100;
+  const mu=parseInt(document.getElementById('murace').value)/10;
+  document.getElementById('Lraceval').textContent=L.toFixed(1);
+  document.getElementById('lamraceval').textContent=lam.toFixed(2);
+  document.getElementById('muraceval').textContent=mu.toFixed(1);
+
+  // F(x,y) = 0.5*L*(x-1)² + 0.5*L*(y-0.5)² + lam*(|x|+|y|) + 0.5*mu*(x²+y²)
+  function Frace(x,y){return 0.5*L*(x-1)*(x-1)+0.5*L*(y-0.5)*(y-0.5)+lam*(Math.abs(x)+Math.abs(y))+0.5*mu*(x*x+y*y)}
+  function gradF(x,y){return[L*(x-1)+mu*x, L*(y-0.5)+mu*y]}
+
+  let pgX=-2,pgY=2,sgX=-2,sgY=2;
+  racePGPath=[[pgX,pgY]];raceSGPath=[[sgX,sgY]];
+  racePGVals=[Frace(pgX,pgY)];raceSGVals=[Frace(sgX,sgY)];
+  const log=document.getElementById('log6');log.innerHTML='';
+
+  function step(k){
+    if(k>80){
+      log.innerHTML+=`<span class="log-good">✓ PG: ${Frace(pgX,pgY).toFixed(5)}</span>  <span class="log-warn">SG: ${Frace(sgX,sgY).toFixed(5)}</span>`;
+      drawRaceCanvas(racePGPath,raceSGPath,racePGVals,raceSGVals,L,lam,mu);
+      return;
+    }
+    const Ltot=L+mu;
+    // Proximal GD
+    const[gx,gy]=gradF(pgX,pgY);
+    const xt=pgX-gx/Ltot,yt=pgY-gy/Ltot;
+    pgX=softThresh(xt,lam/Ltot);pgY=softThresh(yt,lam/Ltot);
+    racePGPath.push([pgX,pgY]);racePGVals.push(Frace(pgX,pgY));
+
+    // Subgradient
+    const ak=0.5/Math.sqrt(k+1);
+    const[sgx2,sgy2]=gradF(sgX,sgY);
+    const slx=sgX>0?lam:sgX<0?-lam:0,sly=sgY>0?lam:sgY<0?-lam:0;
+    sgX=sgX-ak*(sgx2+slx);sgY=sgY-ak*(sgy2+sly);
+    raceSGPath.push([sgX,sgY]);raceSGVals.push(Frace(sgX,sgY));
+
+    drawRaceCanvas(racePGPath,raceSGPath,racePGVals,raceSGVals,L,lam,mu);
+
+    if(k%10===0||k<3){
+      log.innerHTML+=`<span class="log-iter">k=${k+1}</span>  PG:${Frace(pgX,pgY).toFixed(5)}  SG:${Frace(sgX,sgY).toFixed(5)}<br>`;
+      log.scrollTop=log.scrollHeight;
+    }
+    raceTimer=setTimeout(()=>step(k+1),60);
+  }
+  step(0);
+}
+
+function resetRace(){
+  if(raceTimer)clearTimeout(raceTimer);
+  drawRaceCanvas([],[],[],[],1.5,0.1,0.5);
+  document.getElementById('log6').innerHTML='Press ▶ to race the two methods…';
+}
+
+function drawRaceCanvas(pgPath,sgPath,pgVals,sgVals,L,lam,mu){
+  const cv=document.getElementById('c6'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+
+  // Left: trajectory, Right: objective values
+  const split=W/2-10;
+
+  // ── Left panel ──
+  {
+    const pad=30,rng=3;
+    function toP(wx,wy){return[pad+(wx+rng)/(2*rng)*(split-2*pad),pad+(rng-wy)/(2*rng)*(H-2*pad)]}
+    function Frace(x,y){return 0.5*L*(x-1)*(x-1)+0.5*L*(y-0.5)*(y-0.5)+lam*(Math.abs(x)+Math.abs(y))+0.5*mu*(x*x+y*y)}
+
+    // Level sets
+    const imgD=ctx.createImageData(split,H);
+    for(let py=0;py<H;py++) for(let px=0;px<split;px++){
+      const wx=(px-pad)/(split-2*pad)*2*rng-rng,wy=rng-(py-pad)/(H-2*pad)*2*rng;
+      const v=Frace(wx,wy);
+      const t=Math.min(v/8,1);
+      const i=(py*split+px)*4;
+      imgD.data[i]=Math.round(14+t*28);imgD.data[i+1]=Math.round(17+t*26);imgD.data[i+2]=Math.round(26+t*60);imgD.data[i+3]=255;
+    }
+    ctx.putImageData(imgD,0,0);
+
+    // Axes
+    ctx.strokeStyle=TEXT3;ctx.lineWidth=0.5;
+    const[ax,ay]=toP(0,0);
+    ctx.beginPath();ctx.moveTo(ax,pad);ctx.lineTo(ax,H-pad);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pad,ay);ctx.lineTo(split-pad,ay);ctx.stroke();
+
+    [[pgPath,ACCENT,'PG'],[sgPath,ACCENT4,'SG']].forEach(([path,col])=>{
+      if(!path.length) return;
+      ctx.strokeStyle=col;ctx.lineWidth=1.5;
+      ctx.beginPath();
+      path.forEach(([x,y],i)=>{const[px,py]=toP(x,y);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py)});
+      ctx.stroke();
+      if(path.length){const[px,py]=toP(path[path.length-1][0],path[path.length-1][1]);ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
+    });
+
+    // Optimum marker (approximate)
+    const[ox,oy]=toP(1,0.5);
+    ctx.beginPath();ctx.arc(ox,oy,6,0,Math.PI*2);
+    ctx.strokeStyle=ACCENT5;ctx.lineWidth=1.5;ctx.stroke();
+
+    ctx.fillStyle=ACCENT;ctx.font='11px JetBrains Mono';ctx.fillText('← Trajectory',pad+4,pad+14);
+    ctx.fillStyle=ACCENT5;ctx.fillText('x*',ox+7,oy-5);
+  }
+
+  // Divider
+  ctx.strokeStyle=BORDER2;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(split,0);ctx.lineTo(split,H);ctx.stroke();
+
+  // ── Right panel ──
+  {
+    const rpad={l:split+50,r:20,t:25,b:35};
+    const iW=W-rpad.l-rpad.r,iH=H-rpad.t-rpad.b;
+
+    const allV=[...pgVals,...sgVals].filter(isFinite);
+    const minV=allV.length?Math.min(...allV):0;
+    const maxV=allV.length?Math.max(...allV):1;
+    const range=maxV-minV||1;
+
+    ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;
+    for(let i=0;i<=4;i++){const y=rpad.t+iH*i/4;ctx.beginPath();ctx.moveTo(rpad.l,y);ctx.lineTo(rpad.l+iW,y);ctx.stroke()}
+
+    [[pgVals,ACCENT,'Proximal GD'],[sgVals,ACCENT4,'Subgradient']].forEach(([vals,col,lbl])=>{
+      if(!vals.length) return;
+      ctx.strokeStyle=col;ctx.lineWidth=2;
+      ctx.beginPath();
+      vals.forEach((v,i)=>{
+        const px=rpad.l+i/(Math.max(vals.length-1,1))*iW;
+        const py=rpad.t+(1-(v-minV)/range)*iH;
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      });
+      ctx.stroke();
+      ctx.fillStyle=col;ctx.font='10px JetBrains Mono';
+      ctx.fillText(lbl,rpad.l+4,rpad.t+14+(col===ACCENT4?14:0));
+    });
+
+    ctx.strokeStyle=TEXT3;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(rpad.l,rpad.t);ctx.lineTo(rpad.l,rpad.t+iH);ctx.lineTo(rpad.l+iW,rpad.t+iH);ctx.stroke();
+    ctx.fillStyle=TEXT2;ctx.font='11px JetBrains Mono';
+    ctx.fillText('iterations',rpad.l+iW/2-20,H-6);
+    ctx.fillText('Objective →',rpad.l+4,rpad.t-6);
+  }
+}
+
+function drawFamily(){
+  const cv=document.getElementById('c6b'),ctx=cv.getContext('2d');
+  cv.width=cv.width;
+  const W=cv.width,H=cv.height;
+  ctx.fillStyle=BG3;ctx.fillRect(0,0,W,H);
+
+  const nodes=[
+    {x:W/2,y:H/2,label:'Proximal GD\nF=f+h',color:ACCENT2,main:true,w:150,h:46},
+    {x:90,y:H/2,label:'GD\nh=0',color:ACCENT,w:100,h:38},
+    {x:W-90,y:H/2,label:'Proj GD\nh=Iᶜ',color:ACCENT3,w:100,h:38},
+    {x:W/2,y:40,label:'ISTA/FISTA\nh=λ‖·‖₁',color:ACCENT4,w:130,h:38},
+    {x:W/2,y:H-38,label:'Subgradient\n(non-smooth f)',color:ACCENT5,w:140,h:38},
+    {x:W*0.18,y:H*0.2,label:'Adam\n(adaptive L)',color:YELLOW,w:110,h:38},
+    {x:W*0.82,y:H*0.2,label:'Group Prox\n(structured h)',color:RED,w:120,h:38},
+  ];
+
+  // Edges to center
+  nodes.slice(1).forEach(n=>{
+    ctx.strokeStyle=BORDER2;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(W/2,H/2);ctx.lineTo(n.x,n.y);ctx.stroke();
+  });
+
+  nodes.forEach(n=>{
+    const r=8;
+    ctx.fillStyle=clr(n.color,n.main?0.13:0.07);
+    ctx.strokeStyle=n.main?n.color:clr(n.color,0.5);
+    ctx.lineWidth=n.main?1.5:1;
+    ctx.beginPath();
+    ctx.roundRect?ctx.roundRect(n.x-n.w/2,n.y-n.h/2,n.w,n.h,r):ctx.rect(n.x-n.w/2,n.y-n.h/2,n.w,n.h);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle=n.color;
+    ctx.font=`${n.main?'600 ':''}${n.main?12:10}px JetBrains Mono`;
+    ctx.textAlign='center';
+    const lines=n.label.split('\n');
+    lines.forEach((l,i)=>ctx.fillText(l,n.x,n.y-(lines.length-1)*7+i*14+(n.main?1:1)));
+  });
+  ctx.textAlign='left';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  drawStep();
+  document.getElementById('Lrace').addEventListener('input',()=>{document.getElementById('Lraceval').textContent=(parseInt(document.getElementById('Lrace').value)/10).toFixed(1)});
+  document.getElementById('lamrace').addEventListener('input',()=>{document.getElementById('lamraceval').textContent=(parseInt(document.getElementById('lamrace').value)/100).toFixed(2)});
+  document.getElementById('murace').addEventListener('input',()=>{document.getElementById('muraceval').textContent=(parseInt(document.getElementById('murace').value)/10).toFixed(1)});
+  document.getElementById('sigma3').addEventListener('input',()=>{document.getElementById('sigma3val').textContent=(parseInt(document.getElementById('sigma3').value)/100).toFixed(2)});
+});
+</script>
+</body>
+</html>
